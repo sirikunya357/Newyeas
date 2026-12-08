@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="th"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Secret Santa — Gift Exchange</title>
+<style>
+:root{--gold:#f2d69a;--cream:#fff3df;--red:#a6373e}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:22px 14px;background:radial-gradient(ellipse at top,#2b6255,#102e2d 65%);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;justify-content:center;align-items:center}
+main{width:min(100%,510px)}.card{border:1px solid #668779;background:#19433e;border-radius:24px;padding:24px;box-shadow:0 20px 60px #061c1a99}.hero{text-align:center;background:linear-gradient(140deg,#28594d,#153b3b);margin-bottom:14px}.tree{font-size:40px}h1{margin:5px 0;color:var(--gold);font-size:clamp(30px,8vw,40px)}h2{margin:0 0 10px}p{color:#d5e5db;line-height:1.55}.small{font-size:12px;text-align:center;color:#c4d8ce}label{display:block;margin:16px 0 7px;font-weight:650}input,select{width:100%;padding:14px;border:1px solid #91a99e;border-radius:12px;background:#fff9ef;color:#193a35;font-size:16px}button{width:100%;padding:15px;border:0;border-radius:14px;background:var(--gold);color:#203b34;font-size:16px;font-weight:800;margin-top:16px;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}.hint{background:#2a5a50;border-radius:14px;padding:14px;margin-top:16px;font-size:13px}.hidden{display:none!important}.result{background:var(--cream);color:#765044;border-radius:18px;padding:25px;text-align:center;margin-top:18px}.result strong{display:block;color:var(--red);font-size:clamp(32px,9vw,44px);margin:14px 0}.error{color:#ffd0c9;background:#6e3033;padding:12px;border-radius:12px;margin-top:12px}.success{font-size:13px;color:#d5e5db;text-align:center;margin-top:15px}
+</style></head><body><main>
+<section class="card hero"><div class="tree">🎄🎁✨</div><h1>SECRET SANTA</h1><div>Christmas Gift Exchange</div><p>จับฉลากของขวัญปีใหม่ • ความลับที่มีแค่คุณรู้ 🤫</p></section>
+<section class="card">
+<div id="form"><h2>🔐 เปิดซองของขวัญของคุณ</h2><p>ครั้งแรก: เลือกชื่อและตั้งรหัส 4 หลักของตัวเอง<br>ครั้งต่อไป: ใช้ชื่อและรหัสเดิมเพื่อเปิดดูผล</p>
+<label for="person">ชื่อสมาชิก</label>
+<select id="person"><option value="">— เลือกชื่อ —</option><option>ภู</option><option>พี</option><option>หนิง</option><option>ม้า</option><option>ตั่วอี๊</option></select>
+<label for="code">รหัสส่วนตัว 4 หลัก</label><input id="code" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" placeholder="ตั้งหรือกรอกรหัส 4 หลัก">
+<button id="reveal">🎁 เปิดดูคนที่คุณต้องซื้อของขวัญให้</button><div id="error" class="error hidden"></div>
+<div class="hint">🔐 ครั้งแรกที่เข้าใช้งาน ให้ตั้งรหัส 4 หลักที่จำได้และเก็บไว้เป็นความลับ ระบบจะบันทึกรหัสไว้เพื่อใช้ครั้งต่อไป โดยจะแสดงเฉพาะผลของชื่อที่เลือก</div></div>
+<div id="result" class="hidden"><div style="font-size:42px">🎉🎁🎄</div><h2>YOUR SECRET PERSON</h2><p>คุณต้องเตรียมของขวัญให้</p><div class="result"><strong id="recipient"></strong><div>เก็บเป็นความลับนะ ห้ามบอกใคร! 🤫</div></div><button id="hide">ปิดผลลัพธ์</button><div class="success">ขอบคุณที่ร่วมสนุกกับ Secret Santa 💚</div></div>
+</section><p class="small">Secret Santa • Private draw for 5 members</p></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+const SUPABASE_URL = "ใส่_SUPABASE_PROJECT_URL_ตรงนี้";
+const SUPABASE_ANON_KEY = "ใส่_SUPABASE_ANON_KEY_ตรงนี้";
+const $ = id => document.getElementById(id);
+$('reveal').addEventListener('click', async () => {
+ $('error').classList.add('hidden');
+ const person=$('person').value, code=$('code').value.trim();
+ if(!person||!code){showError('กรุณาเลือกชื่อและตั้งหรือกรอกรหัส 4 หลัก');return;}
+ if(!/^\d{4}$/.test(code)){showError('รหัสต้องเป็นตัวเลข 4 หลัก');return;}
+ if(SUPABASE_URL.includes('ใส่_')||SUPABASE_ANON_KEY.includes('ใส่_')){showError('เว็บไซต์ยังไม่ได้เชื่อมต่อฐานข้อมูล กรุณาตั้งค่า Supabase ตามคู่มือก่อนเผยแพร่');return;}
+ $('reveal').disabled=true;$('reveal').textContent='กำลังเปิดซองของขวัญ...';
+ try{
+  const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+  const {data,error}=await client.rpc('register_or_reveal_secret_santa',{p_name:person,p_code:code});
+  if(error)throw error;if(!data)throw new Error('ไม่พบผลการจับฉลาก');
+  $('recipient').textContent=data;$('form').classList.add('hidden');$('result').classList.remove('hidden');$('code').value='';
+ }catch(e){showError((e.message||'เกิดข้อผิดพลาด กรุณาลองอีกครั้ง').replace('รหัสนี้ไม่ถูกต้อง','รหัสไม่ถูกต้อง กรุณาใช้รหัส 4 หลักที่ตั้งไว้ครั้งแรก'));}
+ finally{$('reveal').disabled=false;$('reveal').textContent='🎁 เปิดดูคนที่คุณต้องซื้อของขวัญให้';}
+});
+function showError(msg){$('error').textContent=msg;$('error').classList.remove('hidden');}
+$('hide').onclick=()=>{$('result').classList.add('hidden');$('form').classList.remove('hidden');$('recipient').textContent='';$('person').value='';$('code').value='';};
+</script></body></html>
